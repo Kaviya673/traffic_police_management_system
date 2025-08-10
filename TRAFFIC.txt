@@ -1,0 +1,225 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.sql.*;
+
+public class trafficpolicemanagement extends JFrame {
+    private Connection conn;
+
+    public trafficpolicemanagement() {
+        setTitle("Traffic Police Management System");
+        setSize(500, 600);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.setLayout(new GridLayout(10, 1, 10, 10)); // Updated to 10 rows
+
+        JButton viewOfficers = new JButton("View Police Officers");
+        JButton viewViolations = new JButton("View Traffic Violations");
+        JButton viewVehicles = new JButton("View Vehicles");
+        JButton viewPayments = new JButton("View Payments");
+        JButton viewDrivers = new JButton("View Driver Records"); // NEW
+
+        JButton addOfficer = new JButton("Add Police Officer");
+        JButton addViolation = new JButton("Add Traffic Violation");
+        JButton addVehicle = new JButton("Add Vehicle");
+        JButton addPayment = new JButton("Add Payment");
+        JButton addDriver = new JButton("Add Driver Record"); // NEW
+
+        viewOfficers.addActionListener(e -> fetchData("PoliceOfficers"));
+        viewViolations.addActionListener(e -> fetchData("TrafficViolations"));
+        viewVehicles.addActionListener(e -> fetchData("Vehicles"));
+        viewPayments.addActionListener(e -> fetchData("Payments"));
+        viewDrivers.addActionListener(e -> fetchData("DriverRecords")); // NEW
+
+        addOfficer.addActionListener(e -> addOfficerData());
+        addViolation.addActionListener(e -> addViolationData());
+        addVehicle.addActionListener(e -> addVehicleData());
+        addPayment.addActionListener(e -> addPaymentData());
+        addDriver.addActionListener(e -> addDriverData()); // NEW
+
+        buttonPanel.add(viewOfficers);
+        buttonPanel.add(viewViolations);
+        buttonPanel.add(viewVehicles);
+        buttonPanel.add(viewPayments);
+        buttonPanel.add(viewDrivers); // NEW
+        buttonPanel.add(addOfficer);
+        buttonPanel.add(addViolation);
+        buttonPanel.add(addVehicle);
+        buttonPanel.add(addPayment);
+        buttonPanel.add(addDriver); // NEW
+
+        add(buttonPanel, BorderLayout.CENTER);
+
+        try {
+            conn = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/trafficpolicemanagement",
+                "root",
+                "Kaviya@0506"
+            );
+            System.out.println("Connected to the database!");
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Database connection failed!", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void fetchData(String tableName) {
+        try {
+            Statement stmt = conn.createStatement();
+            ResultSet rs = stmt.executeQuery("SELECT * FROM " + tableName);
+            JTextArea textArea = new JTextArea(20, 50);
+            textArea.setEditable(false);
+            StringBuilder data = new StringBuilder();
+            ResultSetMetaData metaData = rs.getMetaData();
+            int columnCount = metaData.getColumnCount();
+
+            for (int i = 1; i <= columnCount; i++) {
+                data.append(metaData.getColumnName(i)).append("\t");
+            }
+            data.append("\n");
+
+            while (rs.next()) {
+                for (int i = 1; i <= columnCount; i++) {
+                    data.append(rs.getString(i)).append("\t");
+                }
+                data.append("\n");
+            }
+
+            textArea.setText(data.toString());
+            JOptionPane.showMessageDialog(this, new JScrollPane(textArea), tableName + " Data", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void addOfficerData() {
+        String officerID = JOptionPane.showInputDialog("Enter Officer ID:");
+        String name = JOptionPane.showInputDialog("Enter Officer Name:");
+        String badgeNumber = JOptionPane.showInputDialog("Enter Badge Number:");
+        String rank = JOptionPane.showInputDialog("Enter Rank:");
+        String station = JOptionPane.showInputDialog("Enter Station:");
+        String contactNumber = JOptionPane.showInputDialog("Enter Contact Number:");
+
+        try {
+            PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO PoliceOfficers (OfficerID, Name, BadgeNumber, `Rank`, Station, ContactNumber) VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            ps.setInt(1, Integer.parseInt(officerID));
+            ps.setString(2, name);
+            ps.setString(3, badgeNumber);
+            ps.setString(4, rank);
+            ps.setString(5, station);
+            ps.setString(6, contactNumber);
+            ps.executeUpdate();
+            JOptionPane.showMessageDialog(this, "Officer added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error adding officer: " + e.getMessage());
+        }
+    }
+
+    private void addVehicleData() {
+        String vehicleNumber = JOptionPane.showInputDialog("Enter Vehicle Number:");
+        String ownerName = JOptionPane.showInputDialog("Enter Owner Name:");
+        String model = JOptionPane.showInputDialog("Enter Model:");
+        String color = JOptionPane.showInputDialog("Enter Color:");
+        String registrationDate = JOptionPane.showInputDialog("Enter Registration Date (YYYY-MM-DD):");
+
+        try {
+            PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO Vehicles (VehicleNumber, OwnerName, Model, Color, RegistrationDate) VALUES (?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, vehicleNumber);
+            ps.setString(2, ownerName);
+            ps.setString(3, model);
+            ps.setString(4, color);
+            ps.setDate(5, Date.valueOf(registrationDate));
+            ps.executeUpdate();
+            JOptionPane.showMessageDialog(this, "Vehicle added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void addViolationData() {
+        String vehicleNumber = JOptionPane.showInputDialog("Enter Vehicle Number:");
+        String violationType = JOptionPane.showInputDialog("Enter Violation Type:");
+        String fineAmount = JOptionPane.showInputDialog("Enter Fine Amount:");
+        String violationDate = JOptionPane.showInputDialog("Enter Violation Date (YYYY-MM-DD):");
+        String officerID = JOptionPane.showInputDialog("Enter Officer ID:");
+
+        try {
+            PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO TrafficViolations (VehicleNumber, ViolationType, FineAmount, ViolationDate, OfficerID) VALUES (?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, vehicleNumber);
+            ps.setString(2, violationType);
+            ps.setBigDecimal(3, new java.math.BigDecimal(fineAmount));
+            ps.setDate(4, Date.valueOf(violationDate));
+            ps.setInt(5, Integer.parseInt(officerID));
+            ps.executeUpdate();
+            JOptionPane.showMessageDialog(this, "Violation added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void addPaymentData() {
+        String violationID = JOptionPane.showInputDialog("Enter Violation ID:");
+        String paymentDate = JOptionPane.showInputDialog("Enter Payment Date (YYYY-MM-DD):");
+        String amountPaid = JOptionPane.showInputDialog("Enter Amount Paid:");
+
+        try {
+            PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO Payments (ViolationID, PaymentDate, AmountPaid) VALUES (?, ?, ?)"
+            );
+            ps.setInt(1, Integer.parseInt(violationID));
+            ps.setDate(2, Date.valueOf(paymentDate));
+            ps.setBigDecimal(3, new java.math.BigDecimal(amountPaid));
+            ps.executeUpdate();
+            JOptionPane.showMessageDialog(this, "Payment added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void addDriverData() {
+        String licenseNumber = JOptionPane.showInputDialog("Enter License Number:");
+        String ownerName = JOptionPane.showInputDialog("Enter Owner Name:");
+        String contactNumber = JOptionPane.showInputDialog("Enter Contact Number:");
+        String address = JOptionPane.showInputDialog("Enter Address:");
+        String totalViolationsStr = JOptionPane.showInputDialog("Enter Total Violations (default 0):");
+        String totalFinesPaidStr = JOptionPane.showInputDialog("Enter Total Fines Paid (default 0.00):");
+
+        int totalViolations = 0;
+        double totalFinesPaid = 0.0;
+
+        try {
+            if (totalViolationsStr != null && !totalViolationsStr.isEmpty())
+                totalViolations = Integer.parseInt(totalViolationsStr);
+            if (totalFinesPaidStr != null && !totalFinesPaidStr.isEmpty())
+                totalFinesPaid = Double.parseDouble(totalFinesPaidStr);
+
+            PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO DriverRecords (LicenseNumber, OwnerName, ContactNumber, Address, TotalViolations, TotalFinesPaid) VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, licenseNumber);
+            ps.setString(2, ownerName);
+            ps.setString(3, contactNumber);
+            ps.setString(4, address);
+            ps.setInt(5, totalViolations);
+            ps.setBigDecimal(6, new java.math.BigDecimal(totalFinesPaid));
+            ps.executeUpdate();
+            JOptionPane.showMessageDialog(this, "Driver record added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error adding driver: " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new trafficpolicemanagement().setVisible(true));
+    }
+}
